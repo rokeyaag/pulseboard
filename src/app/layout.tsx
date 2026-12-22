@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   description:
     "Fast, uncluttered, and inclusive mobile-first community board for micro-help, resource sharing, and local updates.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export const viewport: Viewport = {

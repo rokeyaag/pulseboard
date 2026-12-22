@@ -2,7 +2,23 @@ import { DEMO_POSTS } from "@/lib/demo-data";
 import { supabase } from "@/lib/supabase";
 import type { CreatePostInput, Post, PostStatus, Reply } from "@/types/pulseboard";
 
-const STORAGE_KEY = "pulseboard_posts_v1";
+const STORAGE_KEY = "pulseboard_posts_v2";
+
+function normalizePost(raw: Partial<Post>): Post {
+  return {
+    id: raw.id ?? `local-${Date.now()}`,
+    circle: raw.circle || "Campus",
+    type: raw.type ?? "Need Help",
+    status: raw.status ?? "open",
+    title: raw.title ?? "",
+    description: raw.description ?? "",
+    area: raw.area || "Community Area",
+    author_name: raw.author_name || "Guest Builder",
+    helpful_count: typeof raw.helpful_count === "number" ? raw.helpful_count : 0,
+    created_at: raw.created_at ?? new Date().toISOString(),
+    replies: Array.isArray(raw.replies) ? raw.replies : [],
+  };
+}
 
 function readLocalPosts(): Post[] {
   if (typeof window === "undefined") return DEMO_POSTS;
@@ -12,7 +28,8 @@ function readLocalPosts(): Post[] {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(DEMO_POSTS));
       return DEMO_POSTS;
     }
-    return JSON.parse(raw) as Post[];
+    const parsed = JSON.parse(raw) as Partial<Post>[];
+    return parsed.map(normalizePost);
   } catch {
     return DEMO_POSTS;
   }
@@ -53,22 +70,26 @@ export async function fetchPosts(): Promise<Post[]> {
     repliesByPost.set(reply.post_id, existing);
   }
 
-  return postRows.map((row) => ({
-    ...(row as Omit<Post, "replies">),
-    replies: repliesByPost.get(row.id as string) ?? [],
-  }));
+  return postRows.map((row) =>
+    normalizePost({
+      ...(row as Partial<Post>),
+      replies: repliesByPost.get(row.id as string) ?? [],
+    })
+  );
 }
 
 export async function createPost(input: CreatePostInput): Promise<Post> {
   if (!supabase) {
     const nextPost: Post = {
       id: `local-${Date.now()}`,
+      circle: input.circle || "Campus",
       type: input.type,
       status: "open",
       title: input.title,
       description: input.description,
       area: input.area || "Community Area",
       author_name: input.author_name || "Guest Builder",
+      helpful_count: 0,
       created_at: new Date().toISOString(),
       replies: [],
     };
@@ -80,12 +101,14 @@ export async function createPost(input: CreatePostInput): Promise<Post> {
   const { data, error } = await supabase
     .from("posts")
     .insert({
+      circle: input.circle || "Campus",
       type: input.type,
       title: input.title,
       description: input.description,
       area: input.area || "Community Area",
       author_name: input.author_name || "Guest Builder",
       status: "open",
+      helpful_count: 0,
     })
     .select()
     .single();
@@ -94,7 +117,7 @@ export async function createPost(input: CreatePostInput): Promise<Post> {
     throw new Error(error?.message ?? "Failed to create post");
   }
 
-  return { ...(data as Omit<Post, "replies">), replies: [] };
+  return normalizePost({ ...(data as Partial<Post>), replies: [] });
 }
 
 export async function addReply(
@@ -151,6 +174,30 @@ export async function updatePostStatus(
   const { error } = await supabase
     .from("posts")
     .update({ status })
+    .eq("id", postId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function updateHelpfulCount(
+  postId: string,
+  nextCount: number
+): Promise<void> {
+  const safeCount = Math.max(0, nextCount);
+
+  if (!supabase) {
+    const updated = readLocalPosts().map((post) =>
+      post.id === postId ? { ...post, helpful_count: safeCount } : post
+    );
+    writeLocalPosts(updated);
+    return;
+  }
+
+  const { error } = await supabase
+    .from("posts")
+    .update({ helpful_count: safeCount })
     .eq("id", postId);
 
   if (error) {

@@ -1,13 +1,16 @@
 "use client";
 
-import { CheckCircle2, MapPin, MessageSquare } from "lucide-react";
+import { CheckCircle2, MapPin, MessageSquare, Share2, ThumbsUp } from "lucide-react";
 import { formatRelativeTime } from "@/lib/demo-data";
 import type { Post, PostType } from "@/types/pulseboard";
 
 interface PostCardProps {
   post: Post;
   highContrast: boolean;
+  isThanked: boolean;
   onOpenDetail: (post: Post) => void;
+  onToggleHelpful: (post: Post) => void;
+  onShare: (post: Post) => void;
 }
 
 const TYPE_STYLES: Record<PostType, string> = {
@@ -16,7 +19,14 @@ const TYPE_STYLES: Record<PostType, string> = {
   Update: "bg-amber-50 text-amber-800 border-amber-200",
 };
 
-export function PostCard({ post, highContrast, onOpenDetail }: PostCardProps) {
+export function PostCard({
+  post,
+  highContrast,
+  isThanked,
+  onOpenDetail,
+  onToggleHelpful,
+  onShare,
+}: PostCardProps) {
   const isResolved = post.status === "resolved";
 
   return (
@@ -28,16 +38,21 @@ export function PostCard({ post, highContrast, onOpenDetail }: PostCardProps) {
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-            TYPE_STYLES[post.type]
-          }`}
-        >
-          {post.type}
-        </span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold shrink-0 ${
+              TYPE_STYLES[post.type]
+            }`}
+          >
+            {post.type}
+          </span>
+          <span className="text-xs font-medium text-slate-500 truncate">
+            #{post.circle}
+          </span>
+        </div>
 
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${
             isResolved
               ? "bg-slate-100 text-slate-600"
               : "bg-teal-50 text-teal-700"
@@ -58,12 +73,37 @@ export function PostCard({ post, highContrast, onOpenDetail }: PostCardProps) {
         </p>
       )}
 
+      <div className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 min-w-0">
+        <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+        <span className="truncate">
+          {post.area} · {formatRelativeTime(post.created_at)}
+        </span>
+      </div>
+
       <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 min-w-0">
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-          <span className="truncate">
-            {post.area} · {formatRelativeTime(post.created_at)}
-          </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleHelpful(post)}
+            aria-pressed={isThanked}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+              isThanked
+                ? "bg-teal-50 border-teal-300 text-teal-800"
+                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <ThumbsUp className="w-3.5 h-3.5" />
+            <span>{post.helpful_count}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onShare(post)}
+            aria-label={`Share ${post.title}`}
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 transition"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         <button

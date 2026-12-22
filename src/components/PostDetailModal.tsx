@@ -1,24 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, CheckCircle2, MapPin, Send } from "lucide-react";
+import { ArrowLeft, CheckCircle2, MapPin, Send, Share2, ThumbsUp } from "lucide-react";
 import { formatRelativeTime } from "@/lib/demo-data";
 import type { Post, PostStatus } from "@/types/pulseboard";
 
 interface PostDetailModalProps {
   post: Post;
   guestName: string;
+  isThanked: boolean;
   onBack: () => void;
   onSendReply: (postId: string, message: string) => Promise<void>;
   onToggleStatus: (postId: string, nextStatus: PostStatus) => Promise<void>;
+  onToggleHelpful: (post: Post) => void;
+  onShare: (post: Post) => void;
 }
 
 export function PostDetailModal({
   post,
   guestName,
+  isThanked,
   onBack,
   onSendReply,
   onToggleStatus,
+  onToggleHelpful,
+  onShare,
 }: PostDetailModalProps) {
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
@@ -41,20 +47,53 @@ export function PostDetailModal({
 
   return (
     <section aria-label="Post details" className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal-900"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Board</span>
-      </button>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Board</span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleHelpful(post)}
+            aria-pressed={isThanked}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+              isThanked
+                ? "bg-teal-50 border-teal-300 text-teal-800"
+                : "bg-white border-slate-200 text-slate-700"
+            }`}
+          >
+            <ThumbsUp className="w-3.5 h-3.5" />
+            <span>Helpful ({post.helpful_count})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onShare(post)}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share</span>
+          </button>
+        </div>
+      </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800">
-            {post.type}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800">
+              {post.type}
+            </span>
+            <span className="text-xs font-medium text-slate-500">
+              #{post.circle}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={() => onToggleStatus(post.id, nextStatus)}

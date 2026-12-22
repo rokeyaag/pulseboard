@@ -2,10 +2,15 @@
 
 import { useState } from "react";
 import { Mic, MicOff } from "lucide-react";
-import type { CreatePostInput, PostType } from "@/types/pulseboard";
+import {
+  PRESET_CIRCLES,
+  type CreatePostInput,
+  type PostType,
+} from "@/types/pulseboard";
 
 interface QuickPostFormProps {
   guestName: string;
+  defaultCircle: string;
   onCreatePost: (input: CreatePostInput) => Promise<void>;
 }
 
@@ -35,7 +40,15 @@ type SpeechWindow = Window & {
 
 const POST_TYPES: PostType[] = ["Need Help", "Offering", "Update"];
 
-export function QuickPostForm({ guestName, onCreatePost }: QuickPostFormProps) {
+export function QuickPostForm({
+  guestName,
+  defaultCircle,
+  onCreatePost,
+}: QuickPostFormProps) {
+  const initialCircle =
+    defaultCircle === "All Circles" ? "Campus" : defaultCircle;
+
+  const [circle, setCircle] = useState(initialCircle);
   const [type, setType] = useState<PostType>("Need Help");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -43,6 +56,10 @@ export function QuickPostForm({ guestName, onCreatePost }: QuickPostFormProps) {
   const [listening, setListening] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+
+  const circleOptions = Array.from(
+    new Set([...PRESET_CIRCLES, initialCircle])
+  );
 
   function handleVoiceInput() {
     if (typeof window === "undefined") return;
@@ -90,6 +107,7 @@ export function QuickPostForm({ guestName, onCreatePost }: QuickPostFormProps) {
     setSubmitting(true);
     try {
       await onCreatePost({
+        circle: circle.trim() || "Campus",
         type,
         title: title.trim(),
         description: description.trim(),
@@ -134,6 +152,27 @@ export function QuickPostForm({ guestName, onCreatePost }: QuickPostFormProps) {
           {voiceNote}
         </p>
       )}
+
+      <div>
+        <label
+          htmlFor="post-circle"
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
+          Community Circle
+        </label>
+        <select
+          id="post-circle"
+          value={circle}
+          onChange={(e) => setCircle(e.target.value)}
+          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-teal-600 focus:outline-none"
+        >
+          {circleOptions.map((c) => (
+            <option key={c} value={c}>
+              #{c}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div>
         <span className="block text-xs font-semibold text-slate-700 mb-1.5">
