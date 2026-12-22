@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Accessibility Large Text Scale */
+.large-text-mode {
+  font-size: 18px;
+}
+
+.large-text-mode h1,
+.large-text-mode h2 {
+  font-size: 1.25rem;
+}
+
+.large-text-mode p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

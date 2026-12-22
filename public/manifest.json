@@ -1,0 +1,9 @@
+{
+  "name": "PulseBoard",
+  "short_name": "PulseBoard",
+  "description": "Fast, uncluttered mobile-first community micro-help and update board.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e"
+}
