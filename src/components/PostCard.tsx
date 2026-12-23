@@ -2,12 +2,14 @@
 
 import { CheckCircle2, MapPin, MessageSquare, Share2, ThumbsUp } from "lucide-react";
 import { formatRelativeTime } from "@/lib/demo-data";
+import { TRANSLATIONS, type AppLang } from "@/lib/i18n";
 import type { Post, PostType } from "@/types/pulseboard";
 
 interface PostCardProps {
   post: Post;
   highContrast: boolean;
   isThanked: boolean;
+  lang: AppLang;
   onOpenDetail: (post: Post) => void;
   onToggleHelpful: (post: Post) => void;
   onShare: (post: Post) => void;
@@ -23,11 +25,19 @@ export function PostCard({
   post,
   highContrast,
   isThanked,
+  lang,
   onOpenDetail,
   onToggleHelpful,
   onShare,
 }: PostCardProps) {
   const isResolved = post.status === "resolved";
+  const t = TRANSLATIONS[lang];
+
+  const typeLabel: Record<PostType, string> = {
+    "Need Help": t.needHelp,
+    Offering: t.offering,
+    Update: t.update,
+  };
 
   return (
     <article
@@ -44,7 +54,7 @@ export function PostCard({
               TYPE_STYLES[post.type]
             }`}
           >
-            {post.type}
+            {typeLabel[post.type]}
           </span>
           <span className="text-xs font-medium text-slate-500 truncate">
             #{post.circle}
@@ -59,7 +69,7 @@ export function PostCard({
           }`}
         >
           {isResolved && <CheckCircle2 className="w-3.5 h-3.5" />}
-          {isResolved ? "Resolved" : "Open"}
+          {isResolved ? t.resolved : t.open}
         </span>
       </div>
 
@@ -113,7 +123,7 @@ export function PostCard({
         >
           <MessageSquare className="w-3.5 h-3.5" />
           <span>
-            {post.type === "Need Help" ? "I Can Help" : "Respond"} (
+            {post.type === "Need Help" ? t.iCanHelp : t.respond} (
             {post.replies.length})
           </span>
         </button>

@@ -1,26 +1,30 @@
 "use client";
 
 import { ClipboardList, Home, PlusCircle } from "lucide-react";
+import { TRANSLATIONS, type AppLang } from "@/lib/i18n";
 import type { TabType } from "@/types/pulseboard";
 
 interface BottomNavProps {
   activeTab: TabType;
+  lang: AppLang;
   onSelectTab: (tab: TabType) => void;
 }
 
-const NAV_ITEMS: { id: TabType; label: string; Icon: typeof Home }[] = [
-  { id: "feed", label: "Feed", Icon: Home },
-  { id: "post", label: "Quick Post", Icon: PlusCircle },
-  { id: "activity", label: "My Activity", Icon: ClipboardList },
-];
+export function BottomNav({ activeTab, lang, onSelectTab }: BottomNavProps) {
+  const t = TRANSLATIONS[lang];
 
-export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
+  const navItems: { id: TabType; label: string; Icon: typeof Home }[] = [
+    { id: "feed", label: t.feedTab, Icon: Home },
+    { id: "post", label: t.quickPostTab, Icon: PlusCircle },
+    { id: "activity", label: t.activityTab, Icon: ClipboardList },
+  ];
+
   return (
     <nav
       aria-label="Primary mobile navigation"
       className="sticky bottom-0 z-20 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur"
     >
-      {NAV_ITEMS.map(({ id, label, Icon }) => {
+      {navItems.map(({ id, label, Icon }) => {
         const isActive = activeTab === id;
         return (
           <button

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Contrast, Type, UserCheck } from "lucide-react";
+import { Contrast, Globe, Type, UserCheck } from "lucide-react";
+import { TRANSLATIONS, type AppLang } from "@/lib/i18n";
 
 interface AccessibilityBarProps {
   guestName: string;
@@ -10,6 +11,8 @@ interface AccessibilityBarProps {
   onToggleLargeText: () => void;
   highContrast: boolean;
   onToggleHighContrast: () => void;
+  lang: AppLang;
+  onToggleLang: () => void;
   isLiveDb: boolean;
 }
 
@@ -20,10 +23,13 @@ export function AccessibilityBar({
   onToggleLargeText,
   highContrast,
   onToggleHighContrast,
+  lang,
+  onToggleLang,
   isLiveDb,
 }: AccessibilityBarProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(guestName);
+  const t = TRANSLATIONS[lang];
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -51,14 +57,14 @@ export function AccessibilityBar({
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 aria-label="Guest display name"
-                className="w-28 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-900"
+                className="w-24 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-900"
                 autoFocus
               />
               <button
                 type="submit"
                 className="rounded-md bg-teal-700 px-2 py-0.5 font-semibold text-white"
               >
-                Save
+                {t.save}
               </button>
             </form>
           ) : (
@@ -78,6 +84,16 @@ export function AccessibilityBar({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleLang}
+            aria-label="Switch language between English and Bengali"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition"
+          >
+            <Globe className="w-3.5 h-3.5 text-teal-700" />
+            <span>{lang === "en" ? "বাং" : "EN"}</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleLargeText}

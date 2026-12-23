@@ -1,6 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
+import { TRANSLATIONS, type AppLang } from "@/lib/i18n";
 import type { FilterType } from "@/types/pulseboard";
 
 interface FilterChipsProps {
@@ -10,6 +11,7 @@ interface FilterChipsProps {
   onSearchChange: (query: string) => void;
   openOnly: boolean;
   onToggleOpenOnly: () => void;
+  lang: AppLang;
 }
 
 const FILTERS: FilterType[] = ["All", "Need Help", "Offering", "Update"];
@@ -21,7 +23,17 @@ export function FilterChips({
   onSearchChange,
   openOnly,
   onToggleOpenOnly,
+  lang,
 }: FilterChipsProps) {
+  const t = TRANSLATIONS[lang];
+
+  const filterLabels: Record<FilterType, string> = {
+    All: t.all,
+    "Need Help": t.needHelp,
+    Offering: t.offering,
+    Update: t.update,
+  };
+
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -31,7 +43,7 @@ export function FilterChips({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search help, notes, or area..."
+            placeholder={t.searchPlaceholder}
             aria-label="Search community posts"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-8 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-teal-600 focus:outline-none"
           />
@@ -57,7 +69,7 @@ export function FilterChips({
               : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
           }`}
         >
-          Open Only
+          {t.openOnly}
         </button>
       </div>
 
@@ -81,7 +93,7 @@ export function FilterChips({
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              {filter}
+              {filterLabels[filter]}
             </button>
           );
         })}

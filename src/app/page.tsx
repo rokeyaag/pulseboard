@@ -8,6 +8,7 @@ import { FilterChips } from "@/components/FilterChips";
 import { PostCard } from "@/components/PostCard";
 import { PostDetailModal } from "@/components/PostDetailModal";
 import { QuickPostForm } from "@/components/QuickPostForm";
+import { TRANSLATIONS, type AppLang } from "@/lib/i18n";
 import {
   addReply,
   createPost,
@@ -31,6 +32,7 @@ interface StoredPrefs {
   largeText?: boolean;
   highContrast?: boolean;
   thankedIds?: string[];
+  lang?: AppLang;
 }
 
 export default function HomePage() {
@@ -45,8 +47,11 @@ export default function HomePage() {
   const [guestName, setGuestName] = useState("Guest Builder");
   const [largeText, setLargeText] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
+  const [lang, setLang] = useState<AppLang>("en");
   const [thankedIds, setThankedIds] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+
+  const t = TRANSLATIONS[lang];
 
   function notify(message: string) {
     setToast(message);
@@ -76,7 +81,6 @@ export default function HomePage() {
   }
 
   useEffect(() => {
-    // Hydrate saved guest preferences & optional shared deep link
     try {
       const rawPrefs = window.localStorage.getItem(PREFS_KEY);
       if (rawPrefs) {
@@ -86,6 +90,7 @@ export default function HomePage() {
         if (typeof parsed.highContrast === "boolean") {
           setHighContrast(parsed.highContrast);
         }
+        if (parsed.lang === "en" || parsed.lang === "bn") setLang(parsed.lang);
         if (Array.isArray(parsed.thankedIds)) setThankedIds(parsed.thankedIds);
       }
       const params = new URLSearchParams(window.location.search);
@@ -145,13 +150,21 @@ export default function HomePage() {
     });
   }
 
+  function handleToggleLang() {
+    setLang((prev) => {
+      const next: AppLang = prev === "en" ? "bn" : "en";
+      savePrefs({ lang: next });
+      return next;
+    });
+  }
+
   async function handleCreatePost(input: CreatePostInput) {
     const created = await createPost(input);
     setPosts((prev) => [created, ...prev]);
     setActiveTab("feed");
     setActiveCircle(created.circle);
     setActiveFilter("All");
-    notify("Your card is now live on the community board!");
+    notify(t.toastPublished);
   }
 
   async function handleSendReply(postId: string, message: string) {
@@ -163,7 +176,7 @@ export default function HomePage() {
           : post
       )
     );
-    notify("Response sent!");
+    notify(t.toastReply);
   }
 
   async function handleToggleStatus(postId: string, nextStatus: PostStatus) {
@@ -173,11 +186,7 @@ export default function HomePage() {
         post.id === postId ? { ...post, status: nextStatus } : post
       )
     );
-    notify(
-      nextStatus === "resolved"
-        ? "Marked as resolved!"
-        : "Card reopened."
-    );
+    notify(nextStatus === "resolved" ? t.toastResolved : t.toastReopened);
   }
 
   async function handleToggleHelpful(post: Post) {
@@ -200,20 +209,15 @@ export default function HomePage() {
     await updateHelpfulCount(post.id, nextCount);
   }
 
-  async function handleShare(post: Post) {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("circle", post.circle);
-    url.searchParams.set("post", post.id);
-    const shareUrl = url.toString();
-
+  async function copyOrShareUrl(
+    shareTitle: string,
+    shareText: string,
+    url: string,
+    copiedMsg: string
+  ) {
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: `PulseBoard: ${post.title}`,
-          text: `${post.type} in #${post.circle} (${post.area})`,
-          url: shareUrl,
-        });
+        await navigator.share({ title: shareTitle, text: shareText, url });
         return;
       } catch {
         // User cancelled or native share unavailable; fall back to clipboard
@@ -221,11 +225,39 @@ export default function HomePage() {
     }
 
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      notify("Card link copied to clipboard!");
+      await navigator.clipboard.writeText(url);
+      notify(copiedMsg);
     } catch {
-      notify("Copy failed—please copy the URL from your browser.");
+      notify(t.toastCopyFailed);
     }
+  }
+
+  async function handleShare(post: Post) {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.origin);
+    url.searchParams.set("circle", post.circle);
+    url.searchParams.set("post", post.id);
+    await copyOrShareUrl(
+      `PulseBoard: ${post.title}`,
+      `${post.type} in #${post.circle} (${post.area})`,
+      url.toString(),
+      t.toastCopiedCard
+    );
+  }
+
+  async function handleInviteCircle(circle: string) {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.origin);
+    if (circle !== "All Circles") {
+      url.searchParams.set("circle", circle);
+    }
+    const label = circle === "All Circles" ? t.allCircles : `#${circle}`;
+    await copyOrShareUrl(
+      `Join ${label} on PulseBoard`,
+      `Connect and share micro-help in ${label}`,
+      url.toString(),
+      t.toastCopiedCircle
+    );
   }
 
   const selectedPost = posts.find((p) => p.id === selectedPostId) ?? null;
@@ -273,6 +305,8 @@ export default function HomePage() {
           onToggleLargeText={handleToggleLargeText}
           highContrast={highContrast}
           onToggleHighContrast={handleToggleHighContrast}
+          lang={lang}
+          onToggleLang={handleToggleLang}
           isLiveDb={isSupabaseEnabled}
         />
 
@@ -280,14 +314,12 @@ export default function HomePage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-                PulseBoard
+                {t.appName}
               </h1>
-              <p className="text-xs text-slate-500">
-                Community Micro-Help &amp; Updates
-              </p>
+              <p className="text-xs text-slate-500">{t.tagline}</p>
             </div>
             <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
-              {isSupabaseEnabled ? "Live DB" : "Demo Mode"}
+              {isSupabaseEnabled ? t.liveDb : t.demoMode}
             </span>
           </div>
 
@@ -296,7 +328,9 @@ export default function HomePage() {
               <CircleSwitcher
                 activeCircle={activeCircle}
                 availableCircles={availableCircles}
+                lang={lang}
                 onSelectCircle={setActiveCircle}
+                onInviteCircle={handleInviteCircle}
               />
               <FilterChips
                 activeFilter={activeFilter}
@@ -305,6 +339,7 @@ export default function HomePage() {
                 onSearchChange={setSearchQuery}
                 openOnly={openOnly}
                 onToggleOpenOnly={() => setOpenOnly((v) => !v)}
+                lang={lang}
               />
             </>
           )}
@@ -325,6 +360,7 @@ export default function HomePage() {
               post={selectedPost}
               guestName={guestName}
               isThanked={thankedIds.includes(selectedPost.id)}
+              lang={lang}
               onBack={() => setSelectedPostId(null)}
               onSendReply={handleSendReply}
               onToggleStatus={handleToggleStatus}
@@ -343,8 +379,7 @@ export default function HomePage() {
               </div>
             ) : filteredPosts.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                No matching cards found. Clear filters or tap{" "}
-                <strong>Quick Post</strong> below to create one!
+                {t.emptyFeed}
               </div>
             ) : (
               <div className="space-y-3">
@@ -354,6 +389,7 @@ export default function HomePage() {
                     post={post}
                     highContrast={highContrast}
                     isThanked={thankedIds.includes(post.id)}
+                    lang={lang}
                     onOpenDetail={(p) => setSelectedPostId(p.id)}
                     onToggleHelpful={handleToggleHelpful}
                     onShare={handleShare}
@@ -365,17 +401,17 @@ export default function HomePage() {
             <QuickPostForm
               guestName={guestName}
               defaultCircle={activeCircle}
+              lang={lang}
               onCreatePost={handleCreatePost}
             />
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-slate-500">
-                Cards created or responded to by <strong>{guestName}</strong>:
+                {t.activityHeading} <strong>{guestName}</strong>:
               </p>
               {activityPosts.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                  You have not posted or responded yet. Jump into the{" "}
-                  <strong>Feed</strong> or create a <strong>Quick Post</strong>!
+                  {t.emptyActivity}
                 </div>
               ) : (
                 activityPosts.map((post) => (
@@ -384,6 +420,7 @@ export default function HomePage() {
                     post={post}
                     highContrast={highContrast}
                     isThanked={thankedIds.includes(post.id)}
+                    lang={lang}
                     onOpenDetail={(p) => setSelectedPostId(p.id)}
                     onToggleHelpful={handleToggleHelpful}
                     onShare={handleShare}
@@ -396,6 +433,7 @@ export default function HomePage() {
 
         <BottomNav
           activeTab={activeTab}
+          lang={lang}
           onSelectTab={(tab) => {
             setSelectedPostId(null);
             setActiveTab(tab);
