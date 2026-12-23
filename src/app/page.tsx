@@ -312,13 +312,20 @@ export default function HomePage() {
 
         <header className="bg-white border-b border-slate-200 px-4 pt-3 pb-2.5 sticky top-0 z-10 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-                {t.appName}
-              </h1>
-              <p className="text-xs text-slate-500">{t.tagline}</p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/logo.png"
+                alt="PulseBoard Logo"
+                className="w-9 h-9 rounded-xl shadow-sm shrink-0"
+              />
+              <div className="min-w-0">
+                <h1 className="text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                  {t.appName}
+                </h1>
+                <p className="text-xs text-slate-500 truncate">{t.tagline}</p>
+              </div>
             </div>
-            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
+            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 shrink-0">
               {isSupabaseEnabled ? t.liveDb : t.demoMode}
             </span>
           </div>

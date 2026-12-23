@@ -7,7 +7,11 @@ export const metadata: Metadata = {
     "Fast, uncluttered, and inclusive mobile-first community board for micro-help, resource sharing, and local updates.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/icon.svg",
+    icon: [
+      { url: "/logo.png", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/logo.png",
   },
 };
 
